@@ -1,0 +1,22 @@
+server:
+  port: 8081
+spring:
+  application:
+    name: auth-service
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/bcradar}
+    username: ${DB_USER:bcradar}
+    password: ${DB_PASSWORD:bcradar}
+  jpa:
+    hibernate:
+      ddl-auto: update
+    open-in-view: false
+bcradar:
+  jwt:
+    issuer: bc-radar-auth
+    expiration-minutes: 60
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info

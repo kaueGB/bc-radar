@@ -1,0 +1,26 @@
+server:
+  port: 8083
+spring:
+  application:
+    name: alerts-service
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/bcradar}
+    username: ${DB_USER:bcradar}
+    password: ${DB_PASSWORD:bcradar}
+  jpa:
+    hibernate:
+      ddl-auto: update
+    open-in-view: false
+  rabbitmq:
+    host: ${RABBIT_HOST:localhost}
+    port: 5672
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          jwk-set-uri: ${AUTH_JWKS_URI:http://localhost:8081/.well-known/jwks.json}
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info

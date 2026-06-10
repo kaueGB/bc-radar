@@ -1,0 +1,28 @@
+server:
+  port: 8084
+spring:
+  application:
+    name: ingestion-service
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/bcradar}
+    username: ${DB_USER:bcradar}
+    password: ${DB_PASSWORD:bcradar}
+  jpa:
+    hibernate:
+      ddl-auto: update
+    open-in-view: false
+  rabbitmq:
+    host: ${RABBIT_HOST:localhost}
+    port: 5672
+bcradar:
+  ingestion:
+    cron: "0 0 */3 * * *"
+    series:
+      SELIC: 11
+      IPCA: 433
+      USD_BRL: 1
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info

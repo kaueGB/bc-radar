@@ -1,0 +1,87 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: bcradar
+      POSTGRES_USER: bcradar
+      POSTGRES_PASSWORD: bcradar
+    ports: ["5432:5432"]
+    volumes: [pgdata:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U bcradar"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  redis:
+    image: redis:7-alpine
+    ports: ["6379:6379"]
+
+  rabbitmq:
+    image: rabbitmq:3-management-alpine
+    ports: ["5672:5672", "15672:15672"]
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  auth-service:
+    build: ./auth-service
+    environment:
+      DB_URL: jdbc:postgresql://postgres:5432/bcradar
+      DB_USER: bcradar
+      DB_PASSWORD: bcradar
+    ports: ["8081:8081"]
+    depends_on:
+      postgres: { condition: service_healthy }
+
+  indicators-service:
+    build: ./indicators-service
+    environment:
+      DB_URL: jdbc:postgresql://postgres:5432/bcradar
+      DB_USER: bcradar
+      DB_PASSWORD: bcradar
+      REDIS_HOST: redis
+      AUTH_JWKS_URI: http://auth-service:8081/.well-known/jwks.json
+    ports: ["8082:8082"]
+    depends_on:
+      postgres: { condition: service_healthy }
+      auth-service: { condition: service_started }
+
+  ingestion-service:
+    build: ./ingestion-service
+    environment:
+      DB_URL: jdbc:postgresql://postgres:5432/bcradar
+      DB_USER: bcradar
+      DB_PASSWORD: bcradar
+      RABBIT_HOST: rabbitmq
+    ports: ["8084:8084"]
+    depends_on:
+      postgres: { condition: service_healthy }
+      rabbitmq: { condition: service_healthy }
+
+  alerts-service:
+    build: ./alerts-service
+    environment:
+      DB_URL: jdbc:postgresql://postgres:5432/bcradar
+      DB_USER: bcradar
+      DB_PASSWORD: bcradar
+      RABBIT_HOST: rabbitmq
+      AUTH_JWKS_URI: http://auth-service:8081/.well-known/jwks.json
+    ports: ["8083:8083"]
+    depends_on:
+      postgres: { condition: service_healthy }
+      rabbitmq: { condition: service_healthy }
+
+  gateway:
+    build: ./gateway
+    environment:
+      AUTH_URI: http://auth-service:8081
+      INDICATORS_URI: http://indicators-service:8082
+      ALERTS_URI: http://alerts-service:8083
+    ports: ["8080:8080"]
+    depends_on: [auth-service, indicators-service, alerts-service]
+
+volumes:
+  pgdata:
